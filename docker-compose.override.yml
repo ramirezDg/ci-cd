@@ -2,3 +2,4 @@ services:
   dev:
     volumes:
       - .:/app
+      - /app/node_modules
