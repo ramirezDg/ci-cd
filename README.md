@@ -13,13 +13,13 @@ A learning platform for CI/CD concepts — Node.js Express API with Docker, GitH
 
 ```bash
 # Install dependencies
-npm install
+pnpm install
 
 # Run tests
-npm test
+pnpm test
 
 # Start locally (no Docker)
-npm start
+pnpm start
 ```
 
 ### Docker Commands
@@ -74,13 +74,13 @@ general-changes ──→ dev ──→ test ──→ main (manual only)
 On every push to `general-changes`:
 
 ```
-push → test (Node 22 + npm test)
+push → test (Node 22 + pnpm test)
      → build (docker build)
      → promote (squash-merge general-changes → dev, then → test)
      → deploy (curl Render deploy hooks)
 ```
 
-- **test**: `npm ci` + `npm test` with Node 22
+- **test**: `pnpm install --frozen-lockfile` + `pnpm test` with Node 22
 - **build**: `docker build -t ci-cd-api .` (runs after test passes)
 - **promote**: `gh pr merge --squash` to dev then to test using `GH_TOKEN`
 - **deploy**: Triggers Render via deploy hooks
