@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CI/CD DevOps Platform — Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50:  '#f0fdf4',
+              100: '#dcfce7',
+              400: '#4ade80',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+              900: '#14532d',
+            }
+          },
+          fontFamily: {
+            mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+</head>
+
+<body class="bg-gray-950 text-gray-100 font-sans antialiased">
+
+  <!-- NAV -->
+  <nav class="fixed top-0 inset-x-0 z-50 bg-gray-900/90 backdrop-blur border-b border-gray-800">
+    <div class="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
+      <span class="text-brand-400 font-mono font-semibold tracking-tight">⚙ ci-cd-devops</span>
+      <div class="flex gap-6 text-sm text-gray-400">
+        <a href="#tester"  class="hover:text-brand-400 transition-colors">API Tester</a>
+        <a href="#flow"    class="hover:text-brand-400 transition-colors">CI/CD Flow</a>
+        <a href="#docker"  class="hover:text-brand-400 transition-colors">Docker</a>
+        <a href="#git"     class="hover:text-brand-400 transition-colors">Git Flow</a>
+        <a href="#actions" class="hover:text-brand-400 transition-colors">Actions</a>
+        <a href="#render"  class="hover:text-brand-400 transition-colors">Render</a>
+        <a href="#nginx"   class="hover:text-brand-400 transition-colors">Nginx</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="pt-20 pb-24 max-w-7xl mx-auto px-6 space-y-24">
+
+    <!-- HERO -->
+    <section class="text-center pt-10 space-y-4">
+      <h1 class="text-4xl font-bold tracking-tight">CI/CD DevOps Platform</h1>
+      <p class="text-gray-400 max-w-xl mx-auto text-lg">
+        A hands-on learning environment for Docker, Git Flow, GitHub Actions, and automated deployments.
+      </p>
+      <div class="flex justify-center gap-3 pt-2">
+        <span class="px-3 py-1 rounded-full bg-brand-900 text-brand-400 text-xs font-mono">Node 22</span>
+        <span class="px-3 py-1 rounded-full bg-blue-900/40 text-blue-400 text-xs font-mono">Docker</span>
+        <span class="px-3 py-1 rounded-full bg-purple-900/40 text-purple-400 text-xs font-mono">GitHub Actions</span>
+        <span class="px-3 py-1 rounded-full bg-orange-900/40 text-orange-400 text-xs font-mono">Render</span>
+        <span class="px-3 py-1 rounded-full bg-gray-800 text-gray-400 text-xs font-mono">pnpm</span>
+      </div>
+    </section>
+
+    <!-- API TESTER -->
+    <section id="tester" class="space-y-6">
+      <h2 class="text-2xl font-bold border-b border-gray-800 pb-3">API Tester</h2>
+      <p class="text-gray-400 text-sm">Select an environment and an endpoint, then hit <span class="text-brand-400 font-mono">Send</span>. The request goes to your local containers.</p>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Controls -->
+        <div class="bg-gray-900 rounded-2xl p-6 space-y-5 border border-gray-800">
+          <div>
+            <label class="block text-xs text-gray-500 uppercase tracking-widest mb-2">Environment</label>
+            <div class="flex gap-3">
+              <button onclick="setEnv('dev')"  id="btn-dev"
+                class="env-btn flex-1 py-2 rounded-lg border border-brand-600 bg-brand-900/30 text-brand-400 font-mono text-sm font-semibold transition-all">
+                dev :3001
+              </button>
+              <button onclick="setEnv('test')" id="btn-test"
+                class="env-btn flex-1 py-2 rounded-lg border border-gray-700 text-gray-400 font-mono text-sm transition-all hover:border-gray-500">
+                test :3002
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-gray-500 uppercase tracking-widest mb-2">Endpoint</label>
+            <div class="flex flex-col gap-2">
+              <button onclick="setEndpoint('/')"        id="ep-root"   class="ep-btn text-left px-4 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 font-mono text-sm transition-all border border-transparent">GET /</button>
+              <button onclick="setEndpoint('/health')"  id="ep-health" class="ep-btn text-left px-4 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 font-mono text-sm transition-all border border-transparent">GET /health</button>
+              <button onclick="setEndpoint('/version')" id="ep-version" class="ep-btn text-left px-4 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 font-mono text-sm transition-all border border-transparent">GET /version</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-gray-500 uppercase tracking-widest mb-2">Full URL</label>
+            <div class="font-mono text-sm bg-gray-800 rounded-lg px-4 py-2 text-brand-400" id="url-preview">http://localhost:3001/</div>
+          </div>
+
+          <button onclick="sendRequest()"
+            class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-sm transition-all active:scale-95">
+            ▶ Send Request
+          </button>
+        </div>
+
+        <!-- Response -->
+        <div class="bg-gray-900 rounded-2xl p-6 border border-gray-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-gray-500 uppercase tracking-widest">Response</span>
+            <div class="flex items-center gap-3">
+              <span id="res-status" class="text-xs font-mono px-2 py-0.5 rounded bg-gray-800 text-gray-500">—</span>
+              <span id="res-time"   class="text-xs font-mono text-gray-600">—</span>
+            </div>
+          </div>
+          <pre id="res-body"
+            class="bg-gray-950 rounded-xl p-4 font-mono text-sm text-gray-300 min-h-[160px] overflow-auto whitespace-pre-wrap border border-gray-800">
+Hit "Send Request" to see the response here.</pre>
+          <div id="res-error" class="hidden text-xs text-red-400 font-mono bg-red-950/30 rounded-lg px-3 py-2"></div>
+        </div>
+
+      </div>
+
+      <!-- Request history -->
+      <div class="bg-gray-900 rounded-2xl p-6 border border-gray-800 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-gray-500 uppercase tracking-widest">Request History</span>
+          <button onclick="clearHistory()" class="text-xs text-gray-600 hover:text-gray-400 transition-colors">clear</button>
+        </div>
+        <div id="history" class="space-y-2 text-sm font-mono text-gray-400 max-h-48 overflow-y-auto">
+          <span class="text-gray-700 text-xs">No requests yet.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- FULL CI/CD FLOW -->
+    <section id="flow" class="space-y-6">
+      <h2 class="text-2xl font-bold border-b border-gray-800 pb-3">The Complete CI/CD Flow</h2>
+      <p class="text-gray-400 text-sm max-w-2xl">Every time you push to <code class="text-brand-400 font-mono bg-gray-800 px-1 rounded">general-changes</code>, this entire sequence runs automatically. Main is never touched.</p>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Step cards -->
+        <div class="flow-card bg-gray-900 border border-gray-800 rounded-2xl p-5 space-y-2">
+          <div class="text-3xl">1️⃣</div>
+          <div class="font-semibold text-white">git push</div>
+          <p class="text-gray-400 text-sm">You push to <code class="font-mono text-brand-400 text-xs">general-changes</code>. GitHub detects the event and wakes up GitHub Actions.</p>
+          <code class="block font-mono text-xs bg-gray-800 rounded px-2 py-1 text-gray-300">git push origin general-changes</code>
+        </div>
+
+        <div class="flow-card bg-gray-900 border border-gray-800 rounded-2xl p-5 space-y-2">
+          <div class="text-3xl">2️⃣</div>
+          <div class="font-semibold text-white">CI — Test + Build</div>
+          <p class="text-gray-400 text-sm">Actions runs <code class="font-mono text-xs text-brand-400">pnpm test</code> and <code class="font-mono text-xs text-brand-400">docker build</code>. If any step fails, the pipeline stops — nothing deploys.</p>
+          <div class="flex gap-1 flex-wrap">
+            <span class="text-xs bg-blue-900/40 text-blue-400 px-2 py-0.5 rounded font-mono">pnpm test</span>
+            <span class="text-xs bg-blue-900/40 text-blue-400 px-2 py-0.5 rounded font-mono">docker build</span>
+          </div>
+        </div>
+
+        <div class="flow-card bg-gray-900 border border-gray-800 rounded-2xl p-5 space-y-2">
+          <div class="text-3xl">3️⃣</div>
+          <div class="font-semibold text-white">CD — Branch Promotion</div>
+          <p class="text-gray-400 text-sm">Actions squash-merges <code class="font-mono text-xs text-brand-400">general-changes</code> into both <code class="font-mono text-xs text-brand-400">dev</code> and <code class="font-mono text-xs text-brand-400">test</code>. Uses <code class="font-mono text-xs text-gray-400">GH_TOKEN</code> secret.</p>
+          <div class="flex gap-1 flex-wrap">
+            <span class="text-xs bg-brand-900 text-brand-400 px-2 py-0.5 rounded font-mono">→ dev</span>
+            <span class="text-xs bg-brand-900 text-brand-400 px-2 py-0.5 rounded font-mono">→ test</span>
+          </div>
+        </div>
+
+        <div class="flow-card bg-gray-900 border border-gray-800 rounded-2xl p-5 space-y-2">
+          <div class="text-3xl">4️⃣</div>
+          <div class="font-semibold text-white">Deploy to Render</div>
+          <p class="text-gray-400 text-sm">A POST to Render's deploy hooks triggers a rebuild of the dev and test cloud services. Production (<code class="font-mono text-xs text-brand-400">main</code>) is always manual.</p>
+          <div class="flex gap-1 flex-wrap">
+            <span class="text-xs bg-orange-900/40 text-orange-400 px-2 py-0.5 rounded font-mono">curl hook</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual pipeline -->
+      <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6">
+        <div class="text-xs text-gray-500 uppercase tracking-widest mb-4">Pipeline Diagram</div>
+        <div class="font-mono text-sm text-gray-300 leading-8 overflow-x-auto">
+          <div class="flex flex-wrap gap-x-2 gap-y-1 items-center">
+            <span class="bg-gray-800 px-3 py-1 rounded-lg text-brand-400">git push</span>
+            <span class="text-gray-600">──▶</span>
+            <span class="bg-blue-900/40 px-3 py-1 rounded-lg text-blue-400">test</span>
+            <span class="text-gray-600">──▶</span>
+            <span class="bg-blue-900/40 px-3 py-1 rounded-lg text-blue-400">docker build</span>
+            <span class="text-gray-600">──▶</span>
+            <span class="bg-brand-900/60 px-3 py-1 rounded-lg text-brand-400">promote dev+test</span>
+            <span class="text-gray-600">──▶</span>
+            <span class="bg-orange-900/40 px-3 py-1 rounded-lg text-orange-400">deploy hooks</span>
+          </div>
+          <div class="mt-4 text-red-400/70 text-xs">
+            ✖ main is never touched automatically — always requires a manual PR
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOCKER -->
+    <section id="docker" class="space-y-6">
+      <h2 class="text-2xl font-bold border-b border-gray-800 pb-3">Docker</h2>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="space-y-4">
+          <h3 class="font-semibold text-gray-200">What is a container?</h3>
+          <p class="text-gray-400 text-sm leading-relaxed">A container packages your app <em>and</em> its environment together — the exact Node version, dependencies, and OS libraries. It runs identically on your laptop, a teammate's machine, and a cloud server. No more "works on my machine".</p>
+
+          <h3 class="font-semibold text-gray-200 pt-2">This project's containers</h3>
+          <div class="space-y-2">
+            <div class="flex items-center gap-3 bg-gray-900 border border-gray-800 rounded-xl px-4 py-3">
+              <span class="w-2 h-2 rounded-full bg-brand-400 shrink-0"></span>
+              <code class="font-mono text-sm text-brand-400">app_dev</code>
+              <span class="text-gray-400 text-sm">→ port 3001 · APP_ENV=dev · hot-reload</span>
+            </div>
+            <div class="flex items-center gap-3 bg-gray-900 border border-gray-800 rounded-xl px-4 py-3">
+              <span class="w-2 h-2 rounded-full bg-blue-400 shrink-0"></span>
+              <code class="font-mono text-sm text-blue-400">app_test</code>
+              <span class="text-gray-400 text-sm">→ port 3002 · APP_ENV=test</span>
+            </div>
+            <div class="flex items-center gap-3 bg-gray-900 border border-gray-800 rounded-xl px-4 py-3">
+              <span class="w-2 h-2 rounded-full bg-gray-500 shrink-0"></span>
+              <code class="font-mono text-sm text-gray-400">nginx_proxy</code>
+              <span class="text-gray-400 text-sm">→ port 80 · optional · profile: proxy</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <h3 class="font-semibold text-gray-200">Key commands</h3>
+          <div class="space-y-3">
+            <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+              <div class="bg-gray-800 px-4 py-1.5 text-xs text-gray-500">Start dev with hot-reload</div>
+              <pre class="px-4 py-3 font-mono text-sm text-brand-400">docker compose up dev</pre>
+            </div>
+            <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+              <div class="bg-gray-800 px-4 py-1.5 text-xs text-gray-500">Start both environments</div>
+              <pre class="px-4 py-3 font-mono text-sm text-brand-400">docker compose up</pre>
+            </div>
+            <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+              <div class="bg-gray-800 px-4 py-1.5 text-xs text-gray-500">Start with Nginx proxy</div>
+              <pre class="px-4 py-3 font-mono text-sm text-brand-400">docker compose --profile proxy up</pre>
+            </div>
+            <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+              <div class="bg-gray-800 px-4 py-1.5 text-xs text-gray-500">Rebuild from scratch</div>
+              <pre class="px-4 py-3 font-mono text-sm text-brand-400">docker compose build --no-cache</pre>
+            </div>
+            <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+              <div class="bg-gray-800 px-4 py-1.5 text-xs text-gray-500">Stop and remove containers</div>
+              <pre class="px-4 py-3 font-mono text-sm text-brand-400">docker compose down</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dockerfile walkthrough -->
+      <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 space-y-3">
+        <div class="text-xs text-gray-500 uppercase tracking-widest">Dockerfile — Multi-stage build</div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+          <div class="bg-gray-800 rounded-xl p-4 space-y-2">
+            <div class="text-xs font-mono text-gray-500">Stage 1: base</div>
+            <p class="text-sm text-gray-300">Installs pnpm via corepack, sets WORKDIR, copies lockfile. Shared by all stages.</p>
+          </div>
+          <div class="bg-gray-800 rounded-xl p-4 space-y-2">
+            <div class="text-xs font-mono text-brand-400">Stage 2: dev</div>
+            <p class="text-sm text-gray-300">Runs <code class="font-mono text-xs">pnpm install</code> (dev deps included). Starts with <code class="font-mono text-xs">--watch</code> for hot-reload.</p>
+          </div>
+          <div class="bg-gray-800 rounded-xl p-4 space-y-2">
+            <div class="text-xs font-mono text-orange-400">Stage 3: production</div>
+            <p class="text-sm text-gray-300">Only prod deps (<code class="font-mono text-xs">--prod</code>). Non-root user. Smallest possible image.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GIT FLOW -->
+    <section id="git" class="space-y-6">
+      <h2 class="text-2xl font-bold border-b border-gray-800 pb-3">Git Flow</h2>
+      <p class="text-gray-400 text-sm max-w-2xl">You only ever push to <code class="font-mono text-brand-400 bg-gray-800 px-1 rounded">general-changes</code>. Automation moves code forward. Main is always stable and manually gated.</p>
+
+      <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 overflow-x-auto">
+        <div class="font-mono text-sm min-w-[520px] space-y-3">
+          <div class="flex items-center gap-3">
+            <span class="w-36 text-right text-gray-500 text-xs">feature work</span>
+            <span class="px-4 py-1.5 rounded-lg bg-purple-900/40 text-purple-300 font-semibold">feature/*</span>
+            <span class="text-gray-600 text-xs">→ PR into general-changes</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="w-36 text-right text-gray-500 text-xs">integration</span>
+            <span class="px-4 py-1.5 rounded-lg bg-brand-900/60 text-brand-400 font-semibold">general-changes</span>
+            <span class="text-gray-600 text-xs">↓ auto-merge on push</span>
+          </div>
+          <div class="ml-40 flex gap-6">
+            <div class="flex flex-col items-center gap-1">
+              <span class="text-gray-600 text-lg">↓</span>
+              <span class="px-4 py-1.5 rounded-lg bg-blue-900/40 text-blue-400 font-semibold">dev</span>
+              <span class="text-gray-600 text-xs">auto</span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <span class="text-gray-600 text-lg">↓</span>
+              <span class="px-4 py-1.5 rounded-lg bg-yellow-900/40 text-yellow-400 font-semibold">test</span>
+              <span class="text-gray-600 text-xs">auto</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="w-36 text-right text-gray-500 text-xs">production</span>
+            <span class="px-4 py-1.5 rounded-lg bg-red-900/40 text-red-400 font-semibold">main</span>
+            <span class="text-red-400/70 text-xs font-semibold">✖ MANUAL PR ONLY — never auto-merged</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-1">
+          <div class="font-mono text-sm text-purple-400">feature/*</div>
+          <p class="text-xs text-gray-400">Where you build individual features. Merged via PR into general-changes when ready.</p>
+        </div>
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-1">
+          <div class="font-mono text-sm text-brand-400">general-changes</div>
+          <p class="text-xs text-gray-400">Your daily push target. Triggers the full CI/CD pipeline on every push.</p>
+        </div>
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-1">
+          <div class="font-mono text-sm text-blue-400">dev / test</div>
+          <p class="text-xs text-gray-400">Auto-updated by Actions. Each maps to a live Render environment with its own URL.</p>
+        </div>
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-1">
+          <div class="font-mono text-sm text-red-400">main</div>
+          <p class="text-xs text-gray-400">Production. Only a human can merge here via a reviewed PR. Always stable.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- GITHUB ACTIONS -->
+    <section id="actions" class="space-y-6">
+      <h2 class="text-2xl font-bold border-b border-gray-800 pb-3">GitHub Actions</h2>
+      <p class="text-gray-400 text-sm max-w-2xl">GitHub runs your workflow file (<code class="font-mono text-xs bg-gray-800 px-1 rounded">.github/workflows/ci.yml</code>) on its servers every time you push to <code class="font-mono text-xs text-brand-400 bg-gray-800 px-1 rounded">general-changes</code>.</p>
+
+      <div class="space-y-3">
+        <!-- Job rows -->
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 flex gap-5 items-start">
+          <span class="shrink-0 w-8 h-8 rounded-full bg-blue-900/50 text-blue-400 flex items-center justify-center text-sm font-bold">1</span>
+          <div class="space-y-1">
+            <div class="font-semibold text-white font-mono text-sm">job: test</div>
+            <p class="text-gray-400 text-sm">Checks out the repo, sets up Node 22, runs <code class="font-mono text-xs">pnpm install --frozen-lockfile</code> and <code class="font-mono text-xs">pnpm test</code>. If any test fails → pipeline stops here.</p>
+          </div>
+        </div>
+
+        <div class="flex justify-center text-gray-700 font-mono text-lg">↓ needs: test</div>
+
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 flex gap-5 items-start">
+          <span class="shrink-0 w-8 h-8 rounded-full bg-blue-900/50 text-blue-400 flex items-center justify-center text-sm font-bold">2</span>
+          <div class="space-y-1">
+            <div class="font-semibold text-white font-mono text-sm">job: build</div>
+            <p class="text-gray-400 text-sm">Runs <code class="font-mono text-xs">docker build -t ci-cd-api .</code> to confirm the image builds successfully. If the Dockerfile has errors → pipeline stops.</p>
+          </div>
+        </div>
+
+        <div class="flex justify-center text-gray-700 font-mono text-lg">↓ needs: build</div>
+
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 flex gap-5 items-start">
+          <span class="shrink-0 w-8 h-8 rounded-full bg-brand-900/50 text-brand-400 flex items-center justify-center text-sm font-bold">3</span>
+          <div class="space-y-1">
+            <div class="font-semibold text-white font-mono text-sm">job: promote</div>
+            <p class="text-gray-400 text-sm">Uses <code class="font-mono text-xs">gh pr create</code> + <code class="font-mono text-xs">gh pr merge --squash</code> to merge <code class="font-mono text-xs">general-changes</code> into <code class="font-mono text-xs">dev</code> and <code class="font-mono text-xs">test</code>. Uses the <code class="font-mono text-xs">GH_TOKEN</code> secret — never hardcoded.</p>
+          </div>
+        </div>
+
+        <div class="flex justify-center text-gray-700 font-mono text-lg">↓ needs: promote</div>
+
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 flex gap-5 items-start">
+          <span class="shrink-0 w-8 h-8 rounded-full bg-orange-900/50 text-orange-400 flex items-center justify-center text-sm font-bold">4</span>
+          <div class="space-y-1">
+            <div class="font-semibold text-white font-mono text-sm">job: deploy</div>
+            <p class="text-gray-400 text-sm">HTTP POSTs to Render's deploy hooks (<code class="font-mono text-xs">RENDER_DEPLOY_HOOK_DEV</code> and <code class="font-mono text-xs">RENDER_DEPLOY_HOOK_TEST</code>). Render rebuilds and restarts the containers automatically.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Secrets table -->
+      <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 space-y-3">
+        <div class="text-xs text-gray-500 uppercase tracking-widest">Required Secrets — GitHub → Settings → Secrets → Actions</div>
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-xs text-gray-500 border-b border-gray-800">
+              <th class="pb-2 font-normal">Secret name</th>
+              <th class="pb-2 font-normal">Purpose</th>
+            </tr>
+          </thead>
+          <tbody class="font-mono divide-y divide-gray-800">
+            <tr><td class="py-2 text-yellow-400">GH_TOKEN</td><td class="py-2 text-gray-400 font-sans text-xs">GitHub PAT with <code class="font-mono">repo</code> scope — allows Actions to open and merge PRs</td></tr>
+            <tr><td class="py-2 text-orange-400">RENDER_DEPLOY_HOOK_DEV</td><td class="py-2 text-gray-400 font-sans text-xs">Render deploy hook URL for the dev service</td></tr>
+            <tr><td class="py-2 text-orange-400">RENDER_DEPLOY_HOOK_TEST</td><td class="py-2 text-gray-400 font-sans text-xs">Render deploy hook URL for the test service</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- RENDER -->
+    <section id="render" class="space-y-6">
+      <h2 class="text-2xl font-bold border-b border-gray-800 pb-3">Render Deployment</h2>
+      <p class="text-gray-400 text-sm max-w-2xl">Render connects to your GitHub repo and rebuilds automatically when it detects changes on a branch — or when it receives a deploy hook POST from GitHub Actions.</p>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-gray-900 border border-brand-800/40 rounded-2xl p-5 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-brand-400"></span>
+            <span class="font-mono text-sm text-brand-400">app-dev</span>
+          </div>
+          <div class="text-xs text-gray-500">Branch: <code class="font-mono text-gray-300">dev</code></div>
+          <div class="text-xs text-gray-500">URL: <code class="font-mono text-gray-300">dev-app.onrender.com</code></div>
+          <div class="text-xs text-gray-500">Trigger: deploy hook from Actions</div>
+        </div>
+        <div class="bg-gray-900 border border-yellow-800/40 rounded-2xl p-5 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-yellow-400"></span>
+            <span class="font-mono text-sm text-yellow-400">app-test</span>
+          </div>
+          <div class="text-xs text-gray-500">Branch: <code class="font-mono text-gray-300">test</code></div>
+          <div class="text-xs text-gray-500">URL: <code class="font-mono text-gray-300">test-app.onrender.com</code></div>
+          <div class="text-xs text-gray-500">Trigger: deploy hook from Actions</div>
+        </div>
+        <div class="bg-gray-900 border border-red-800/40 rounded-2xl p-5 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-red-400"></span>
+            <span class="font-mono text-sm text-red-400">app-prod</span>
+          </div>
+          <div class="text-xs text-gray-500">Branch: <code class="font-mono text-gray-300">main</code></div>
+          <div class="text-xs text-gray-500">URL: <code class="font-mono text-gray-300">prod-app.onrender.com</code></div>
+          <div class="text-xs text-red-400/70 font-semibold">Manual PR only</div>
+        </div>
+      </div>
+
+      <div class="bg-yellow-950/30 border border-yellow-800/40 rounded-2xl p-5 text-sm text-yellow-300 space-y-1">
+        <div class="font-semibold">⚠ Free tier limit</div>
+        <p class="text-yellow-400/80 text-sm">Render free tier gives 750 hours/month. Three 24/7 services = ~2160h. Pause dev and test services when not actively working to stay within the limit.</p>
+      </div>
+    </section>
+
+    <!-- NGINX -->
+    <section id="nginx" class="space-y-6">
+      <h2 class="text-2xl font-bold border-b border-gray-800 pb-3">Nginx Reverse Proxy <span class="text-sm font-normal text-gray-500 ml-2">optional</span></h2>
+      <p class="text-gray-400 text-sm max-w-2xl">Without Nginx you access environments by port. With Nginx you get a single entry point on port 80 that routes by URL path.</p>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5 space-y-3">
+          <div class="text-xs text-gray-500 uppercase tracking-widest">Without Nginx</div>
+          <div class="space-y-2 font-mono text-sm">
+            <div><span class="text-gray-500">localhost:</span><span class="text-brand-400">3001</span> <span class="text-gray-600">→</span> <span class="text-gray-300">dev container</span></div>
+            <div><span class="text-gray-500">localhost:</span><span class="text-blue-400">3002</span> <span class="text-gray-600">→</span> <span class="text-gray-300">test container</span></div>
+          </div>
+        </div>
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5 space-y-3">
+          <div class="text-xs text-gray-500 uppercase tracking-widest">With Nginx (port 80)</div>
+          <div class="space-y-2 font-mono text-sm">
+            <div><span class="text-gray-500">localhost/</span><span class="text-brand-400">dev/</span> <span class="text-gray-600">→</span> <span class="text-gray-300">dev container</span></div>
+            <div><span class="text-gray-500">localhost/</span><span class="text-blue-400">test/</span> <span class="text-gray-600">→</span> <span class="text-gray-300">test container</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden">
+        <div class="bg-gray-800 px-4 py-1.5 text-xs text-gray-500">Start with proxy</div>
+        <pre class="px-4 py-3 font-mono text-sm text-brand-400">docker compose --profile proxy up -d</pre>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-gray-800 text-center py-8 text-xs text-gray-600 font-mono">
+    ci-cd-devops-platform · Node 22 · pnpm · Docker · GitHub Actions · Render
+  </footer>
+
+  <script>
+    // ── State ──────────────────────────────────────────────────────────────
+    const PORTS = { dev: 3001, test: 3002 }
+    let currentEnv      = 'dev'
+    let currentEndpoint = '/'
+    let history         = []
+
+    // ── Env selector ──────────────────────────────────────────────────────
+    function setEnv(env) {
+      currentEnv = env
+      document.querySelectorAll('.env-btn').forEach(b => {
+        b.classList.remove('border-brand-600', 'bg-brand-900/30', 'text-brand-400')
+        b.classList.add('border-gray-700', 'text-gray-400')
+      })
+      const btn = document.getElementById('btn-' + env)
+      btn.classList.add('border-brand-600', 'bg-brand-900/30', 'text-brand-400')
+      btn.classList.remove('border-gray-700', 'text-gray-400')
+      updateUrlPreview()
+    }
+
+    // ── Endpoint selector ─────────────────────────────────────────────────
+    function setEndpoint(ep) {
+      currentEndpoint = ep
+      document.querySelectorAll('.ep-btn').forEach(b => {
+        b.classList.remove('border-brand-600', 'text-brand-400')
+        b.classList.add('border-transparent', 'text-gray-300')
+      })
+      const id = 'ep-' + (ep === '/' ? 'root' : ep.slice(1))
+      const btn = document.getElementById(id)
+      if (btn) {
+        btn.classList.add('border-brand-600', 'text-brand-400')
+        btn.classList.remove('border-transparent', 'text-gray-300')
+      }
+      updateUrlPreview()
+    }
+
+    function updateUrlPreview() {
+      const port = PORTS[currentEnv]
+      document.getElementById('url-preview').textContent =
+        `http://localhost:${port}${currentEndpoint}`
+    }
+
+    // ── Send request ──────────────────────────────────────────────────────
+    async function sendRequest() {
+      const port   = PORTS[currentEnv]
+      const url    = `http://localhost:${port}${currentEndpoint}`
+      const errEl  = document.getElementById('res-error')
+      const bodyEl = document.getElementById('res-body')
+      const statEl = document.getElementById('res-status')
+      const timeEl = document.getElementById('res-time')
+
+      errEl.classList.add('hidden')
+      bodyEl.textContent = 'Loading…'
+      statEl.textContent = '…'
+      statEl.className = 'text-xs font-mono px-2 py-0.5 rounded bg-gray-800 text-gray-400'
+
+      const t0 = Date.now()
+      try {
+        const res  = await fetch(url)
+        const ms   = Date.now() - t0
+        const data = await res.json()
+
+        bodyEl.textContent = JSON.stringify(data, null, 2)
+        statEl.textContent = res.status
+        statEl.className   = res.ok
+          ? 'text-xs font-mono px-2 py-0.5 rounded bg-brand-900/40 text-brand-400'
+          : 'text-xs font-mono px-2 py-0.5 rounded bg-red-900/40 text-red-400'
+        timeEl.textContent = `${ms}ms`
+
+        addHistory(currentEnv, url, res.status, ms, true)
+      } catch (err) {
+        const ms = Date.now() - t0
+        errEl.textContent = `${err.message} — is the container running? (docker compose up)`
+        errEl.classList.remove('hidden')
+        bodyEl.textContent = '— no response —'
+        statEl.textContent = 'ERR'
+        statEl.className   = 'text-xs font-mono px-2 py-0.5 rounded bg-red-900/40 text-red-400'
+        timeEl.textContent = `${ms}ms`
+
+        addHistory(currentEnv, url, 'ERR', ms, false)
+      }
+    }
+
+    // ── History ───────────────────────────────────────────────────────────
+    function addHistory(env, url, status, ms, ok) {
+      history.unshift({ env, url, status, ms, ok, ts: new Date().toLocaleTimeString() })
+      if (history.length > 20) history.pop()
+      renderHistory()
+    }
+
+    function renderHistory() {
+      const el = document.getElementById('history')
+      if (!history.length) {
+        el.innerHTML = '<span class="text-gray-700 text-xs">No requests yet.</span>'
+        return
+      }
+      el.innerHTML = history.map(h => `
+        <div class="flex items-center gap-3 text-xs">
+          <span class="text-gray-600">${h.ts}</span>
+          <span class="${h.env === 'dev' ? 'text-brand-400' : 'text-blue-400'}">${h.env}</span>
+          <span class="${h.ok ? 'text-brand-400' : 'text-red-400'}">${h.status}</span>
+          <span class="text-gray-500">${h.ms}ms</span>
+          <span class="text-gray-600 truncate">${h.url}</span>
+        </div>
+      `).join('')
+    }
+
+    function clearHistory() {
+      history = []
+      renderHistory()
+    }
+
+    // ── Init ──────────────────────────────────────────────────────────────
+    setEnv('dev')
+    setEndpoint('/')
+  </script>
+
+</body>
+</html>
