@@ -1,7 +1,11 @@
 const express = require('express');
+const path = require('path');
 const pkg = require('../package.json');
 
 const app = express();
+
+// Serve the frontend dashboard at /ui
+app.use('/ui', express.static(path.join(__dirname, '..', 'public')));
 
 const PORT = process.env.PORT || 3000;
 const APP_ENV = process.env.APP_ENV || 'undefined';

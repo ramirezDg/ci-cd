@@ -80,11 +80,11 @@
             <div class="flex gap-3">
               <button onclick="setEnv('dev')"  id="btn-dev"
                 class="env-btn flex-1 py-2 rounded-lg border border-brand-600 bg-brand-900/30 text-brand-400 font-mono text-sm font-semibold transition-all">
-                dev :3001
+                dev /dev/
               </button>
               <button onclick="setEnv('test')" id="btn-test"
                 class="env-btn flex-1 py-2 rounded-lg border border-gray-700 text-gray-400 font-mono text-sm transition-all hover:border-gray-500">
-                test :3002
+                test /test/
               </button>
             </div>
           </div>
@@ -480,7 +480,13 @@ Hit "Send Request" to see the response here.</pre>
 
   <script>
     // ── State ──────────────────────────────────────────────────────────────
-    const PORTS = { dev: 3001, test: 3002 }
+    // Detect if we're behind Nginx (served from /ui) or direct port access
+    const VIA_NGINX = window.location.port === '80' || window.location.port === ''
+    const BASE_URLS = {
+      dev:  VIA_NGINX ? `${window.location.origin}/dev`  : 'http://localhost:3001',
+      test: VIA_NGINX ? `${window.location.origin}/test` : 'http://localhost:3002',
+    }
+
     let currentEnv      = 'dev'
     let currentEndpoint = '/'
     let history         = []
@@ -515,15 +521,14 @@ Hit "Send Request" to see the response here.</pre>
     }
 
     function updateUrlPreview() {
-      const port = PORTS[currentEnv]
-      document.getElementById('url-preview').textContent =
-        `http://localhost:${port}${currentEndpoint}`
+      const base = BASE_URLS[currentEnv]
+      document.getElementById('url-preview').textContent = `${base}${currentEndpoint}`
     }
 
     // ── Send request ──────────────────────────────────────────────────────
     async function sendRequest() {
-      const port   = PORTS[currentEnv]
-      const url    = `http://localhost:${port}${currentEndpoint}`
+      const base   = BASE_URLS[currentEnv]
+      const url    = `${base}${currentEndpoint}`
       const errEl  = document.getElementById('res-error')
       const bodyEl = document.getElementById('res-body')
       const statEl = document.getElementById('res-status')
