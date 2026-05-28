@@ -1,0 +1,166 @@
+# Deploy from general-changes — Propagate to ALL environments
+#
+# Triggers when a PR is merged INTO general-changes (push event after merge).
+# Purpose: changes approved in general-changes propagate to dev, test, and main.
+#
+# Flow:
+#   push to general-changes
+#     → open PR: general-changes → dev    (auto-merge after CI)
+#     → open PR: general-changes → test   (auto-merge after CI)
+#     → open PR: general-changes → main   (auto-merge after CI)
+#     → trigger Render deploy hooks for all 3 environments
+#
+# IMPORTANT: this is the ONLY workflow that touches all 3 environments.
+# Changes to individual environments use deploy-env.yml instead.
+
+name: Deploy — All Environments
+
+on:
+  push:
+    branches:
+      - general-changes
+
+env:
+  GH_TOKEN: ${{ secrets.GH_TOKEN }}
+
+jobs:
+  test:
+    name: Validate before propagation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run tests
+        run: pnpm test
+
+  build:
+    name: Build Docker image
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t ci-cd-api .
+
+  promote-dev:
+    name: Promote → dev
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Merge general-changes into dev
+        run: |
+          gh pr create \
+            --base dev \
+            --head general-changes \
+            --title "chore(auto): promote general-changes → dev" \
+            --body "Automated promotion from general-changes. CI passed." \
+            2>/dev/null || echo "PR already exists"
+
+          PR=$(gh pr list \
+            --base dev \
+            --head general-changes \
+            --state open \
+            --json number \
+            --jq '.[0].number')
+
+          if [ -n "$PR" ]; then
+            gh pr merge "$PR" --squash --auto
+            echo "Merged PR #$PR into dev"
+          else
+            echo "No open PR — branch may already be up to date"
+          fi
+
+  promote-test:
+    name: Promote → test
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Merge general-changes into test
+        run: |
+          gh pr create \
+            --base test \
+            --head general-changes \
+            --title "chore(auto): promote general-changes → test" \
+            --body "Automated promotion from general-changes. CI passed." \
+            2>/dev/null || echo "PR already exists"
+
+          PR=$(gh pr list \
+            --base test \
+            --head general-changes \
+            --state open \
+            --json number \
+            --jq '.[0].number')
+
+          if [ -n "$PR" ]; then
+            gh pr merge "$PR" --squash --auto
+            echo "Merged PR #$PR into test"
+          else
+            echo "No open PR — branch may already be up to date"
+          fi
+
+  promote-main:
+    name: Promote → main (production)
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Merge general-changes into main
+        run: |
+          gh pr create \
+            --base main \
+            --head general-changes \
+            --title "chore(auto): promote general-changes → main" \
+            --body "Automated promotion from general-changes. CI passed." \
+            2>/dev/null || echo "PR already exists"
+
+          PR=$(gh pr list \
+            --base main \
+            --head general-changes \
+            --state open \
+            --json number \
+            --jq '.[0].number')
+
+          if [ -n "$PR" ]; then
+            gh pr merge "$PR" --squash --auto
+            echo "Merged PR #$PR into main"
+          else
+            echo "No open PR — branch may already be up to date"
+          fi
+
+  deploy-all:
+    name: Trigger Render deploys
+    runs-on: ubuntu-latest
+    needs: [promote-dev, promote-test, promote-main]
+    steps:
+      - name: Deploy dev environment
+        run: curl -X POST "${{ secrets.RENDER_DEPLOY_HOOK_DEV }}"
+
+      - name: Deploy test environment
+        run: curl -X POST "${{ secrets.RENDER_DEPLOY_HOOK_TEST }}"
+
+      - name: Deploy prod environment
+        run: curl -X POST "${{ secrets.RENDER_DEPLOY_HOOK_PROD }}"

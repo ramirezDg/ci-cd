@@ -1,0 +1,70 @@
+# Deploy — Environment Specific
+#
+# Triggers when code is pushed directly to dev, test, or main.
+# Purpose: changes specific to one environment deploy ONLY to that environment.
+#
+# Use case: hotfix or config change that only applies to one environment.
+# These changes should arrive via a reviewed PR to the target branch.
+#
+# Flow:
+#   push to dev   → validate → deploy to dev Render service
+#   push to test  → validate → deploy to test Render service
+#   push to main  → validate → deploy to prod Render service
+
+name: Deploy — Environment
+
+on:
+  push:
+    branches:
+      - dev
+      - test
+      - main
+
+jobs:
+  test:
+    name: Validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run tests
+        run: pnpm test
+
+  build:
+    name: Build Docker image
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t ci-cd-api .
+
+  deploy:
+    name: Deploy to target environment
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy dev
+        if: github.ref == 'refs/heads/dev'
+        run: curl -X POST "${{ secrets.RENDER_DEPLOY_HOOK_DEV }}"
+
+      - name: Deploy test
+        if: github.ref == 'refs/heads/test'
+        run: curl -X POST "${{ secrets.RENDER_DEPLOY_HOOK_TEST }}"
+
+      - name: Deploy prod
+        if: github.ref == 'refs/heads/main'
+        run: curl -X POST "${{ secrets.RENDER_DEPLOY_HOOK_PROD }}"

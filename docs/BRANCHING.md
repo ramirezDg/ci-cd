@@ -2,42 +2,88 @@
 
 ## Overview
 
-ci-cd-devops-platform uses a simple **promotion-based branching model** with four branches:
+ci-cd-devops-platform uses an **environment-based branching model** — each branch maps directly to a deployment environment, like a real server setup.
 
 ```
-general-changes ──→ dev ──→ test ──→ main (manual only)
+/var/www/html/dev   ←→  branch: dev
+/var/www/html/test  ←→  branch: test
+/var/www/html/prod  ←→  branch: main
 ```
-
-| Branch | Purpose | Auto-merge Target | Protection |
-|--------|---------|-------------------|------------|
-| `general-changes` | Feature integration — all developers push here | → dev (auto), → test (auto) | None |
-| `dev` | Integration environment | — | Auto-merged via CI/CD |
-| `test` | Staging environment | — | Auto-merged via CI/CD |
-| `main` | Production | — | **Manual PR only** — requires human review |
 
 ---
 
-## Flow Details
+## Branches and Their Roles
 
-### Auto-promotion (CI/CD Pipeline)
+| Branch | Environment | Who deploys here | Trigger |
+|--------|------------|-----------------|---------|
+| `general-changes` | — (integration hub) | All developers | PR review required |
+| `dev` | Development | general-changes (auto) or direct PR | Push after CI passes |
+| `test` | QA / Staging | general-changes (auto) or direct PR | Push after CI passes |
+| `main` | Production | general-changes (auto) or direct PR | Push after CI passes |
 
-Every push to `general-changes` triggers the CI/CD pipeline:
+---
 
-1. **general-changes → dev** — automatically squashed and merged after CI passes
-2. **general-changes → test** — automatically squashed and merged after CI passes
+## Two Ways to Get Code Into an Environment
 
-Both promotions happen sequentially via `gh pr merge --squash` using the `GH_TOKEN` secret.
+### 1. General changes — propagate to ALL environments
 
-### Manual Promotion (test → main)
+Use this when a change should go to every environment simultaneously
+(new feature, dependency update, config change that affects all):
 
-To release to production:
+```
+feature/my-change
+      ↓  PR → review → merge
+general-changes
+      ↓  CI validates (tests + docker build)
+      ↓  auto-merge with PR
+  dev + test + main   ←── all 3 environments get the change
+```
 
-1. Run the **"PR to Main"** workflow (`.github/workflows/pr-to-main.yml`) manually via GitHub Actions
-2. This opens a pull request from `test` to `main`
-3. A **human reviewer** must approve the PR
-4. Merge is performed manually through the GitHub UI
+**No manual step needed after the PR to `general-changes` is approved.**
 
-This is the **only** path to `main`. Automated pipelines NEVER touch `main`.
+### 2. Environment-specific change — only ONE environment
+
+Use this when a change only applies to one environment
+(hotfix on dev, config tweak on test, production patch):
+
+```
+PR → dev     → CI validates → merge → deploy ONLY to dev
+PR → test    → CI validates → merge → deploy ONLY to test
+PR → main    → CI validates → merge → deploy ONLY to prod
+```
+
+---
+
+## Workflow Files
+
+| File | Trigger | Purpose |
+|------|---------|---------|
+| `ci-validate.yml` | PR opened to any branch | Quality gate — tests + docker build. Must pass before merge. |
+| `deploy-from-general.yml` | Push to `general-changes` | Propagates to dev + test + main. Triggers all 3 Render services. |
+| `deploy-env.yml` | Push to `dev`, `test`, or `main` | Deploys only to the matching environment. |
+
+---
+
+## Required GitHub Secrets
+
+Configure in: **GitHub → Settings → Secrets and variables → Actions**
+
+| Secret | Purpose |
+|--------|---------|
+| `GH_TOKEN` | GitHub PAT with `repo` scope — allows Actions to open and merge PRs |
+| `RENDER_DEPLOY_HOOK_DEV` | Render deploy hook URL for the dev service |
+| `RENDER_DEPLOY_HOOK_TEST` | Render deploy hook URL for the test service |
+| `RENDER_DEPLOY_HOOK_PROD` | Render deploy hook URL for the production service |
+
+---
+
+## Branch Protection Rules (recommended)
+
+Set these in GitHub → Settings → Branches for each protected branch:
+
+- **Require PR before merging** — no direct pushes
+- **Require status checks** — `CI Validate / Run Tests` and `CI Validate / Build Docker Image` must pass
+- **Require approvals** — at least 1 reviewer for `main`
 
 ---
 
@@ -45,23 +91,8 @@ This is the **only** path to `main`. Automated pipelines NEVER touch `main`.
 
 | Decision | Rationale |
 |----------|-----------|
-| **No auto-merge to main** | Production releases must be intentional and reviewed |
-| **Squash merges** | Keeps history linear and clean — one commit per promotion |
-| **Two auto targets (dev + test)** | Both environments get early validation before manual production release |
-| **general-changes as integration hub** | Single source of truth for feature work before promotion |
-
----
-
-## CI/CD Pipeline Summary
-
-```
-push to general-changes
-  └─ test ── build ── promote (dev) ── promote (test) ── deploy (dev + test)
-```
-
-- **test**: npm ci + npm test (Node 22)
-- **build**: docker build
-- **promote**: gh pr merge --squash to dev then test
-- **deploy**: curl Render deploy hooks
-
-Never auto-merges to `main`.
+| **Each branch = one environment** | Mirrors real server structure — clear, predictable, no guessing |
+| **PR required everywhere** | Nothing deploys without CI green + human review |
+| **general-changes as broadcast hub** | One place for cross-cutting changes — push once, reach all environments |
+| **Environment-specific branches** | Hotfixes and env-only config don't need to go through all environments |
+| **Squash merges** | Keeps history linear — one commit per promotion |

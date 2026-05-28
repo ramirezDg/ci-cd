@@ -1,0 +1,50 @@
+# CI Validation — Quality Gate
+#
+# Runs on every Pull Request opened against any branch.
+# Purpose: validate that the code is correct BEFORE it gets merged.
+# If this fails, the PR cannot be merged (configure branch protection rules).
+#
+# Jobs: test → build
+# Does NOT deploy anything. Does NOT merge anything.
+
+name: CI Validate
+
+on:
+  pull_request:
+    branches:
+      - general-changes
+      - dev
+      - test
+      - main
+
+jobs:
+  test:
+    name: Run Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run tests
+        run: pnpm test
+
+  build:
+    name: Build Docker Image
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t ci-cd-api .

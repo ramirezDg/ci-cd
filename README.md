@@ -58,54 +58,50 @@ docker run -p 3000:3000 ci-cd-api
 
 ### Branch Strategy
 
-```
-general-changes ──→ dev ──→ test ──→ main (manual only)
-```
-
-| Branch | Role | Auto-merge |
-|--------|------|------------|
-| `general-changes` | Feature integration | → dev (auto), → test (auto) |
-| `dev` | Integration | Auto-promoted from general-changes |
-| `test` | Staging | Auto-promoted from general-changes |
-| `main` | Production | **Manual PR only** — never auto-merged |
-
-### Pipeline Flow
-
-On every push to `general-changes`:
+Each branch maps to a real deployment environment:
 
 ```
-push → test (Node 22 + pnpm test)
-     → build (docker build)
-     → promote (squash-merge general-changes → dev, then → test)
-     → deploy (curl Render deploy hooks)
+/var/www/html/dev   ←→  branch: dev
+/var/www/html/test  ←→  branch: test
+/var/www/html/prod  ←→  branch: main
 ```
 
-- **test**: `pnpm install --frozen-lockfile` + `pnpm test` with Node 22
-- **build**: `docker build -t ci-cd-api .` (runs after test passes)
-- **promote**: `gh pr merge --squash` to dev then to test using `GH_TOKEN`
-- **deploy**: Triggers Render via deploy hooks
-- **main**: NEVER auto-merged — use the "PR to Main" workflow manually
+**Two ways to deploy:**
 
-### Required Secrets
+```
+# 1. Change for ALL environments
+feature/* → PR → general-changes → CI → auto-merge → dev + test + main
 
-Configure these in your GitHub repository → Settings → Secrets and variables → Actions:
+# 2. Change for ONE environment only
+PR → dev    → CI → merge → deploys ONLY to dev
+PR → test   → CI → merge → deploys ONLY to test
+PR → main   → CI → merge → deploys ONLY to prod
+```
 
-| Secret | Purpose |
-|--------|---------|
-| `GH_TOKEN` | GitHub PAT with repo scope for auto-merge |
-| `RENDER_DEPLOY_HOOK_DEV` | Render deploy hook for dev service |
-| `RENDER_DEPLOY_HOOK_TEST` | Render deploy hook for test service |
+Nothing deploys without CI green + PR approved.
 
 ### Workflow Files
 
-| File | Purpose |
-|------|---------|
-| `.github/workflows/ci.yml` | CI/CD pipeline (triggers on push to general-changes) |
-| `.github/workflows/pr-to-main.yml` | Manual workflow to create PR test → main |
+| File | Trigger | Purpose |
+|------|---------|---------|
+| `ci-validate.yml` | PR opened to any branch | Quality gate — tests + build. Blocks merge if it fails. |
+| `deploy-from-general.yml` | Push to `general-changes` | Propagates to dev + test + main. Deploys all 3. |
+| `deploy-env.yml` | Push to `dev`, `test`, or `main` | Deploys only to the matching environment. |
+
+### Required Secrets
+
+Configure in: **GitHub → Settings → Secrets and variables → Actions**
+
+| Secret | Purpose |
+|--------|---------|
+| `GH_TOKEN` | GitHub PAT with `repo` scope — opens and merges PRs |
+| `RENDER_DEPLOY_HOOK_DEV` | Render deploy hook for dev service |
+| `RENDER_DEPLOY_HOOK_TEST` | Render deploy hook for test service |
+| `RENDER_DEPLOY_HOOK_PROD` | Render deploy hook for production service |
 
 ### Documentation
 
-- [Branching Model](docs/BRANCHING.md) — full branching strategy
+- [Branching Model](docs/BRANCHING.md) — full branching strategy and rules
 - [Render Setup](docs/RENDER_SETUP.md) — step-by-step Render configuration guide
 
 ## Phase 3: Nginx Reverse Proxy (optional)
@@ -131,28 +127,32 @@ This section explains every piece of this project from scratch. Read this if you
 
 ### The Big Picture
 
-You write code once. Everything else — testing, building, deploying — happens automatically. Here's the full journey of a code change:
+Each branch is an environment — exactly like a real server:
 
 ```
-You write code
-      │
-      ▼
-git push origin general-changes
-      │
-      ▼
-GitHub Actions wakes up
-      ├── runs your tests
-      ├── builds Docker image
-      ├── merges to dev branch   ──→ Render redeploys dev
-      └── merges to test branch  ──→ Render redeploys test
+/var/www/html/dev   ←→  branch dev   ←→  Render service app-dev
+/var/www/html/test  ←→  branch test  ←→  Render service app-test
+/var/www/html/prod  ←→  branch main  ←→  Render service app-prod
+```
 
-main is NEVER touched automatically
-      │
-      ▼ (when YOU decide it's ready)
-Manual PR: test → main
-      │
-      ▼
-Render redeploys production
+**Path 1 — change for all environments:**
+```
+You write code on feature/*
+       ↓  open PR → general-changes
+GitHub Actions validates (tests + docker build)
+       ↓  PR approved → merge
+GitHub Actions auto-promotes to dev + test + main
+       ↓
+Render rebuilds all 3 environments automatically
+```
+
+**Path 2 — change for one environment only:**
+```
+You open PR directly to dev / test / main
+       ↓
+GitHub Actions validates (tests + docker build)
+       ↓  PR approved → merge
+Render rebuilds ONLY that environment
 ```
 
 ---
@@ -246,7 +246,24 @@ This way `main` is always clean and deployable. If something breaks in `dev` or 
 
 **GitHub Actions** is GitHub's built-in automation engine. You define workflows in YAML files inside `.github/workflows/`. GitHub runs them on its servers for free.
 
-**This project's main workflow** (`.github/workflows/ci.yml`) runs on every push to `general-changes`:
+**This project has 3 workflow files:**
+
+**`ci-validate.yml`** — runs on every PR, blocks merge if it fails:
+```
+PR opened → test (pnpm install + pnpm test) → build (docker build)
+```
+
+**`deploy-from-general.yml`** — runs on push to `general-changes`, propagates everywhere:
+```
+push → test → build → promote dev + test + main → deploy all 3
+```
+
+**`deploy-env.yml`** — runs on push to `dev`, `test`, or `main`, deploys only that one:
+```
+push to dev  → test → build → deploy ONLY dev
+push to test → test → build → deploy ONLY test
+push to main → test → build → deploy ONLY prod
+```
 
 ```
 Job 1: test
