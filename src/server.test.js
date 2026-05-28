@@ -12,9 +12,9 @@ describe('API Endpoints', () => {
     });
 
     it('should reflect APP_ENV in the env field', async () => {
-      // APP_ENV is undefined by default in test context
       const res = await request(app).get('/');
-      expect(res.body.env).toBe('undefined');
+      const expectedEnv = process.env.APP_ENV || 'undefined';
+      expect(res.body.env).toBe(expectedEnv);
     });
   });
 
