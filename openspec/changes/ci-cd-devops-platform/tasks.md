@@ -55,8 +55,8 @@ Chain strategy: stacked-to-main
 
 ## Phase 3: Nginx Reverse Proxy (Optional)
 
-- [ ] T19 Create `nginx/default.conf` — upstream api_backend, location / proxy_pass + headers
-- [ ] T20 Update `docker-compose.yml` — add nginx service: nginx:alpine, 80:80, depends_on api-dev
+- [x] T19 Create `nginx/nginx.conf` — upstreams for dev/test, location /dev/ and /test/ proxy_pass with headers
+- [x] T20 Update `docker-compose.yml` — add nginx service with profile proxy, nginx:alpine, 80:80, depends_on dev + test
 - [ ] T21 Verify: localhost:80 proxies to api-dev; stopped container returns 502
 
 ---
