@@ -1,0 +1,21 @@
+services:
+  dev:
+    build:
+      context: .
+      target: dev
+    ports:
+      - "3001:3000"
+    environment:
+      - APP_ENV=dev
+      - PORT=3000
+
+  test:
+    build:
+      context: .
+      target: dev
+    ports:
+      - "3002:3000"
+    environment:
+      - APP_ENV=test
+      - PORT=3000
+    command: ["npm", "test"]
