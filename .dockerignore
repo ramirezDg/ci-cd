@@ -5,3 +5,5 @@ coverage/
 .env
 Dockerfile
 .dockerignore
+package-lock.json
+.pnpm-store/

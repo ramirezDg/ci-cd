@@ -1,0 +1,39 @@
+# PR to Main — Manual Workflow
+#
+# Use this workflow to open a pull request from test → main.
+# The PR requires human review before merging.
+# This is the ONLY approved path to main — automated pipelines NEVER touch main.
+
+name: PR to Main
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "PR title (default: Release to production)"
+        required: false
+        default: "Release: test → main"
+      body:
+        description: "PR description"
+        required: false
+        default: "Manual production release. Review changes before merging."
+
+jobs:
+  create-pr:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: test
+          fetch-depth: 0
+
+      - name: Create PR test → main
+        run: |
+          gh pr create \
+            --base main \
+            --head test \
+            --title "${{ github.event.inputs.title }}" \
+            --body "${{ github.event.inputs.body }}" \
+            --label release || echo "PR may already exist or branches are up-to-date"

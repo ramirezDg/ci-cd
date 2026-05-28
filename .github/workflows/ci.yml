@@ -1,0 +1,104 @@
+# CI/CD Pipeline
+#
+# Trigger: every push to general-changes
+# Flow:  test → build-docker → promote (dev + test) → deploy (dev + test)
+# NEVER auto-merges to main.
+
+name: CI/CD
+
+on:
+  push:
+    branches:
+      - general-changes
+
+env:
+  GH_TOKEN: ${{ secrets.GH_TOKEN }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    continue-on-error: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+  build:
+    runs-on: ubuntu-latest
+    needs: test
+    continue-on-error: false
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ci-cd-api .
+
+  promote:
+    runs-on: ubuntu-latest
+    needs: build
+    continue-on-error: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Promote general-changes → dev
+        run: |
+          gh pr create \
+            --base dev \
+            --head general-changes \
+            --title "Auto-promote: general-changes → dev" \
+            --body "Automated CI/CD promotion." \
+            2>/dev/null || echo "PR may already exist or branch is up-to-date"
+
+          PR=$(gh pr list \
+            --base dev \
+            --head general-changes \
+            --state open \
+            --json number \
+            --jq '.[0].number')
+
+          if [ -n "$PR" ]; then
+            gh pr merge "$PR" --squash
+            echo "Merged PR #$PR to dev"
+          else
+            echo "No open PR to merge — branch may already be merged"
+          fi
+
+      - name: Promote general-changes → test
+        run: |
+          gh pr create \
+            --base test \
+            --head general-changes \
+            --title "Auto-promote: general-changes → test" \
+            --body "Automated CI/CD promotion." \
+            2>/dev/null || echo "PR may already exist or branch is up-to-date"
+
+          PR=$(gh pr list \
+            --base test \
+            --head general-changes \
+            --state open \
+            --json number \
+            --jq '.[0].number')
+
+          if [ -n "$PR" ]; then
+            gh pr merge "$PR" --squash
+            echo "Merged PR #$PR to test"
+          else
+            echo "No open PR to merge — branch may already be merged"
+          fi
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: promote
+    continue-on-error: false
+    steps:
+      - name: Deploy to Render (dev)
+        run: curl -X POST "${{ secrets.RENDER_DEPLOY_HOOK_DEV }}"
+      - name: Deploy to Render (test)
+        run: curl -X POST "${{ secrets.RENDER_DEPLOY_HOOK_TEST }}"

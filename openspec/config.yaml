@@ -1,0 +1,55 @@
+# OpenSpec Configuration — ci-cd
+# Generated: 2026-05-28
+# Mode: openspec
+
+project: ci-cd
+strict_tdd: false
+
+context: |
+  Greenfield project. No source code, no package manager, no test runner detected.
+  Stack and tooling will be determined when the first change is proposed.
+
+testing:
+  strict_tdd: false
+  test_runner: none
+  test_framework: none
+  layers:
+    unit: false
+    integration: false
+    e2e: false
+  coverage:
+    available: false
+    command: null
+  quality:
+    linter:
+      available: false
+      command: null
+    type_checker:
+      available: false
+      command: null
+    formatter:
+      available: false
+      command: null
+
+phases:
+  proposal:
+    required: true
+    output: openspec/changes/{change-id}/proposal.md
+  spec:
+    required: true
+    output: openspec/changes/{change-id}/spec.md
+  design:
+    required: true
+    output: openspec/changes/{change-id}/design.md
+  tasks:
+    required: true
+    output: openspec/changes/{change-id}/tasks.md
+  apply:
+    required: true
+    output: source code changes
+  verify:
+    required: true
+    output: verification report
+  archive:
+    required: true
+    output: openspec/specs/ updated with delta specs
